@@ -118,9 +118,8 @@ DeclareGlobalFunction( "RemoveAllArtifacts" );
 #!   kept, whatever happens to the package that declares it.  <A>reason</A> is
 #!   an optional note shown by <Ref Func="PinnedArtifacts"/>.
 #!
-#!   Pins matter to the garbage collection planned for a later version; they
-#!   exist already so that anything you pin now is safe by the time it
-#!   arrives.  They do not stop <Ref Func="RemoveArtifact"/>.
+#!   <Ref Func="CollectArtifacts"/> never removes a pinned artifact.  A pin
+#!   does not stop <Ref Func="RemoveArtifact"/>.
 #! @Arguments pkg, name[, reason]
 #! @Returns <K>true</K> or <K>false</K>
 DeclareGlobalFunction( "PinArtifact" );

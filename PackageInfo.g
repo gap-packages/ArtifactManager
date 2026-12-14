@@ -65,7 +65,7 @@ PackageDoc := rec(
 Dependencies := rec(
   GAP := ">= 4.17",
   # 'utils' provides 'Download', the GAP ecosystem's common download API.
-  NeededOtherPackages := [ [ "utils", ">= 0.77" ] ],
+  NeededOtherPackages := [ [ "utils", ">= 0.99" ] ],
   # 'IO' stands in for functionality GAP itself does not provide yet: file
   # sizes, atomic rename, chunked binary reads, and the current time.  Without
   # it we fall back to external programs, which works but is less reliable.

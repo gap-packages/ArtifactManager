@@ -1,7 +1,7 @@
 ---
 id: 13
 title: Contribute the archive-safety and quoting fixes to PackageManager
-status: open
+status: done
 needs: 
 touches: 
 ---
@@ -21,3 +21,11 @@ Three findings from the survey that produced this package, none filed:
   contributing back.
 
 U16 is a security fix and should not wait on the others.
+
+## Outcome
+
+U16 merged as PackageManager#158, in 2.0.0. U17 filed as
+PackageManager#159; the maintainer agreed to check `ArchiveSHA256` when
+`HexSHA256File` is available. U18 dropped: bsdtar 3.5 and GNU tar 1.35 both
+refuse `..`, absolute and through-symlink members, so a check would only
+improve the error message.

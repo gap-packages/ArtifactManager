@@ -13,3 +13,4 @@ ReadPackage( "ArtifactManager", "gap/declare.gd");
 ReadPackage( "ArtifactManager", "gap/fetch.gd");
 ReadPackage( "ArtifactManager", "gap/user.gd");
 ReadPackage( "ArtifactManager", "gap/publish.gd");
+ReadPackage( "ArtifactManager", "gap/gc.gd");

@@ -83,53 +83,55 @@ end );
 ##
 # Every artifact the store knows about, whether or not anyone still declares
 # it.  Returns a list of rec( store, package, name, sha256, path, meta ).
-BindGlobal( "AM_ScanStores",
-function()
-  local res, store, metaroot, pkgdir, namedir, entry, path, meta, key;
+BindGlobal( "AM_ScanStore",
+function( store, writable )
+  local res, metaroot, pkgdir, namedir, entry, path, meta, key;
 
   res := [];
-  for store in AM_Stores() do
-    metaroot := Concatenation( store.path, "/meta" );
-    if not IsDirectoryPath( metaroot ) then
+  metaroot := Concatenation( store, "/meta" );
+  if not IsDirectoryPath( metaroot ) then
+    return res;
+  fi;
+  for pkgdir in Difference( DirectoryContents( metaroot ), [ ".", ".." ] ) do
+    if not IsDirectoryPath( Concatenation( metaroot, "/", pkgdir ) ) then
       continue;
     fi;
-    for pkgdir in Difference( DirectoryContents( metaroot ), [ ".", ".." ] ) do
-      if not IsDirectoryPath( Concatenation( metaroot, "/", pkgdir ) ) then
+    for namedir in Difference( DirectoryContents(
+            Concatenation( metaroot, "/", pkgdir ) ), [ ".", ".." ] ) do
+      path := Concatenation( metaroot, "/", pkgdir, "/", namedir );
+      if not IsDirectoryPath( path ) then
         continue;
       fi;
-      for namedir in Difference( DirectoryContents(
-              Concatenation( metaroot, "/", pkgdir ) ), [ ".", ".." ] ) do
-        path := Concatenation( metaroot, "/", pkgdir, "/", namedir );
-        if not IsDirectoryPath( path ) then
+      for entry in Difference( DirectoryContents( path ), [ ".", ".." ] ) do
+        if not EndsWith( entry, ".g" ) then
           continue;
         fi;
-        for entry in Difference( DirectoryContents( path ), [ ".", ".." ] ) do
-          if not EndsWith( entry, ".g" ) then
-            continue;
-          fi;
-          meta := AM_ReadRecordFile( Concatenation( path, "/", entry ) );
-          if not ( IsRecord( meta ) and IsBound( meta.sha256 )
-                   and IsBound( meta.name ) ) then
-            continue;
-          fi;
-          key := rec( package := pkgdir, name := meta.name,
-                      sha256 := meta.sha256 );
-          Add( res, rec( store := store.path,
-                         writable := store.writable,
-                         package := pkgdir,
-                         name := meta.name,
-                         sha256 := meta.sha256,
-                         key := key,
-                         path := AM_PayloadPath( store.path, key ),
-                         metaPath := Concatenation( path, "/", entry ),
-                         meta := meta ) );
-        od;
+        meta := AM_ReadRecordFile( Concatenation( path, "/", entry ) );
+        if not ( IsRecord( meta ) and IsBound( meta.sha256 )
+                 and IsBound( meta.name ) ) then
+          continue;
+        fi;
+        key := rec( package := pkgdir, name := meta.name,
+                    sha256 := meta.sha256 );
+        Add( res, rec( store := store,
+                       writable := writable,
+                       package := pkgdir,
+                       name := meta.name,
+                       sha256 := meta.sha256,
+                       key := key,
+                       path := AM_PayloadPath( store, key ),
+                       metaPath := Concatenation( path, "/", entry ),
+                       meta := meta ) );
       od;
     od;
   od;
 
   return res;
 end );
+
+BindGlobal( "AM_ScanStores",
+  {} -> Concatenation( List( AM_Stores(),
+                             s -> AM_ScanStore( s.path, s.writable ) ) ) );
 
 # The cheapest source to fetch, or 'fail' if none says.
 BindGlobal( "AM_SmallestSize",
@@ -368,19 +370,21 @@ end );
 ##
 BindGlobal( "AM_RemoveOne",
 function( store, key, payload )
-  local ok, path;
+  local path;
 
-  ok := true;
-  if IsExistingFile( payload ) then
-    ok := AM_RemoveTree( payload );
-  fi;
+  # Metadata first: without it the artifact no longer counts as installed,
+  # so no session resolves a half-removed payload.  A payload that cannot
+  # be removed is left for CollectArtifacts.
   for path in [ AM_MetaPath( store, key ), AM_UsedPath( store, key ) ] do
     if IsExistingFile( path ) then
       AM_AssertInStore( path );
       RemoveFile( path );
     fi;
   od;
-  return ok;
+  if IsExistingFile( payload ) then
+    return AM_RemoveTree( payload );
+  fi;
+  return true;
 end );
 
 InstallGlobalFunction( RemoveArtifact,

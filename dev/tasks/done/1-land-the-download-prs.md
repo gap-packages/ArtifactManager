@@ -1,7 +1,7 @@
 ---
 id: 1
 title: Land the download PRs in utils and curlInterface
-status: open
+status: done
 needs: 
 touches: gap/fetch.gi
 ---
@@ -25,3 +25,12 @@ the same file. Checked against a local server; only the naming avoids it.
 
 Once these land, `AM_Download` in `gap/fetch.gi` can drop the fresh-option
 -record dance (U10) and the unconditional `RemoveFile` before each retry (U11).
+
+## Outcome
+
+All four merged: utils#104, #105 and #107 (from `mh/download-keep-existing`)
+in utils 0.99; curlInterface#62 in 2.5.0, which writes through a temporary
+file so a failed download leaves an existing target alone. We now require
+utils 0.99 and rank curlInterface 2.5.0 first. `AM_Download` keeps its own
+`RemoveFile` after a failed backend: it calls the backends directly, and only
+`Download` cleans up after them (U13).
