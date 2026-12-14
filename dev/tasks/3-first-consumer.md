@@ -23,9 +23,9 @@ Largest archives in the distro (2026-12):
 | smallgrp 1.7.0 | 19.2 MB | data |
 
 A package qualifies when its data is large and used by few of its users, so
-splitting it off saves most people the download. The strongest candidate is
-data not distributable today at all, such as the output of the
-SmallGroups50000 project.
+splitting it off saves most people the download. transgrp is the lead
+candidate: it has large optional data. Longer term, the output of the
+SmallGroups50000 project is data not distributable today at all.
 
 Whichever it is, it is the honest test of whether the manifest is pleasant to
 write: record any friction rather than smoothing it over by hand.

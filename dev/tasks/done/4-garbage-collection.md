@@ -1,7 +1,7 @@
 ---
 id: 4
 title: Garbage collection
-status: open
+status: done
 needs: 
 touches: gap/store.gi, gap/user.gi
 ---
@@ -27,3 +27,15 @@ What it needs:
 
 Pkg.jl#1872 and Pkg.jl#2874 are the two mistakes worth not repeating: silent
 failure to delete, and scraping a log instead of recording a path.
+
+## Outcome
+
+`CollectArtifacts` in `gap/gc.gi`, with the roots, orphan log, delay, dry
+run and `unusedFor` sweep listed above. Out-of-tree packages are tracked by
+recording each manifest an artifact is used from in `roots.d/`. Payloads
+without metadata (interrupted installs, failed removals) are collected too,
+after the same delay. `AM_RemoveOne` now drops the metadata before the
+payload, so a half-removed artifact is never resolved.
+
+Left out: the plan's `assumeRemoved`, for PackageManager's `RemovePackage` to
+collect in the same session. Nothing calls it yet.
