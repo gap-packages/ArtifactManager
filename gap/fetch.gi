@@ -90,11 +90,18 @@ end );
 # what they can do.
 BindGlobal( "AM_BackendRank",
 function( name, size )
+  local version;
+
   if name in [ "via curl", "via wget" ] then
     # stream to a file, follow redirects, speak https
     return 1;
   elif name = "via DownloadURL (from the curlInterface package)" then
-    # correct, but buffers the whole file in memory
+    version := InstalledPackageVersion( "curlInterface" );
+    if version <> fail and CompareVersionNumbers( version, "2.5.0" ) then
+      # writes straight to the file, like curl and wget
+      return 1;
+    fi;
+    # buffers the whole file in memory
     if size = fail or size > AM_LargeDownload then
       return 3;
     fi;
@@ -109,7 +116,7 @@ end );
 
 InstallGlobalFunction( AM_Download,
 function( url, target, opt )
-  local methods, ranked, rank, errors, m, res, size;
+  local methods, ranked, rank, errors, backendopt, m, res, size;
 
   if StartsWith( LowercaseString( url ), "file://" ) then
     return AM_DownloadFileURL( url, target );
@@ -129,22 +136,25 @@ function( url, target, opt )
   od;
   methods := ranked;
 
+  # utils reads a 'maxTime' of 0 as no timeout, but some backends reject it.
+  backendopt := rec( target := target );
+  if opt.maxTime <> 0 then
+    backendopt.maxTime := opt.maxTime;
+  fi;
+
   errors := [];
   for m in methods do
     if m.isAvailable() then
       Info( InfoArtifactManager, 3, "trying download backend ", m.name );
-      # 'Download' and its backends modify the option record they are given,
-      # so never reuse one.  TODO(U10, utils#102).
-      res := m.download( url, rec( target := target,
-                                   maxTime := opt.maxTime ) );
+      res := m.download( url, ShallowCopy( backendopt ) );
       if res.success = true then
         return rec( success := true );
       fi;
       Info( InfoArtifactManager, 3, "backend ", m.name, " failed: ",
             res.error );
       Add( errors, Concatenation( m.name, ": ", res.error ) );
-      # wget removes a partial target on failure, curl does not.
-      # TODO(U11, utils#103).
+      # 'Download' removes what a failed backend left behind; calling the
+      # backends ourselves, we have to.  TODO(U13).
       if IsExistingFile( target ) then
         RemoveFile( target );
       fi;
