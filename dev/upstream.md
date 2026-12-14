@@ -19,7 +19,7 @@ should shrink over time, not calcify: U1 and U2 landing removed a third of it.
 | U1 | **A wall clock.** `Runtime()` is CPU time; there is no way to ask for the current date or time without the IO package or shelling out to `date`. | Last-use timestamps, and the orphan timestamps the planned garbage collection needs. | **merged**, [gap#6504](https://github.com/gap-system/gap/pull/6504) |
 | U2 | **`HexSHA256File(<filename>)`.** `HexSHA256(<stream>)` calls `ReadAll`, i.e. it pulls the whole file into memory; `lib/files.gi` carries a TODO saying so. The kernel already has `GAP_SHA256_INIT`/`UPDATE`/`FINAL` in `src/sha256.c`, so only a chunked driver is missing. | Verifying a download without reading it all at once. This one addition would replace all three implementations in `gap/hash.gi`. | **merged**, [gap#6505](https://github.com/gap-system/gap/pull/6505), and the accumulator in [gap#6509](https://github.com/gap-system/gap/pull/6509) |
 | U3 | **`Process` cannot capture stderr.** `RunProcess` (U4) inherits it too. | Without it a failing `tar` gives us an exit code and nothing else, which is the difference between an actionable error message and "exit code 2". | [gap#4657](https://github.com/gap-system/gap/issues/4657), open |
-| U4 | **A safe, ergonomic process runner.** `Exec` goes through a shell; `Process` is correct but clumsy. | `AM_Exec` in `gap/compat.gi` should become a call to `RunProcess`. `AM_ExecQuiet` keeps its `sh -c` until U3. | **merged** as `RunProcess`, [gap#6536](https://github.com/gap-system/gap/pull/6536), in 4.17 |
+| U4 | **A safe, ergonomic process runner.** `Exec` goes through a shell; `Process` is correct but clumsy. | `RunProcess` also leaves stderr uncaptured, so `AM_Exec` keeps its `sh -c` for the merge until U3; the non-merging path would shrink by three lines, not worth a change. | **merged** as `RunProcess`, [gap#6536](https://github.com/gap-system/gap/pull/6536), in 4.17 |
 | U5 | **`mkdir -p`, with permission fixing and good errors.** `CreateDir` is a single-level `mkdir(2)`. | Asked for in [gap#4285](https://github.com/gap-system/gap/issues/4285) itself. `AutoDoc_CreateDirIfMissing` and `PKGMAN_CreateDirRecursively` are two partial reimplementations; `CreateDirectoryRecursively` here is a third, and is meant to be upstreamed. | to file |
 | U6 | **Binary-safe file reading.** `StringFile` goes through `InputTextFile`, which transparently gunzips `.gz` and, on systems distinguishing text and binary mode, translates line endings; documented as unsafe for binary data. | This silently produces the wrong checksum. We work around it by giving every staged download a name with no extension. | to file |
 | U7 | **File size and mtime.** | The disk-usage overview, and cheap re-verification of installed data. | to file |
@@ -59,7 +59,7 @@ worth reconsidering.
 
 | # | What is missing | Status |
 |---|---|---|
-| U15 | **`DownloadURL` cannot stream to a file.** It builds the entire response as a GAP string. | **merged**, [curlInterface#62](https://github.com/gap-packages/curlInterface/pull/62) as option `targetFile`, in 2.5.0; utils 0.99 passes `target` on to it ([utils#104](https://github.com/gap-packages/utils/pull/104)). `AM_BackendRank` still demotes this backend for large files. |
+| U15 | **`DownloadURL` cannot stream to a file.** It builds the entire response as a GAP string. | **merged**, [curlInterface#62](https://github.com/gap-packages/curlInterface/pull/62) as option `targetFile`, in 2.5.0; utils 0.99 passes `target` on to it ([utils#104](https://github.com/gap-packages/utils/pull/104)). `AM_BackendRank` ranks this backend first from curlInterface 2.5.0 on. |
 
 ## GAP.jl
 
@@ -68,8 +68,8 @@ the one that runs.
 
 | # | What is wrong | Status |
 |---|---|---|
-| U19 | **A failed download deletes an existing target file.** `Downloads.download(url, path)` truncates `path`, and removes it on error. | [GAP.jl#1454](https://github.com/oscar-system/GAP.jl/issues/1454), open. Does not hit us: we download to a staging file. |
-| U20 | **`maxTime := 0` is rejected** (`ArgumentError: timeout must be positive`), though utils documents 0 as no timeout. | [GAP.jl#1455](https://github.com/oscar-system/GAP.jl/issues/1455), open. Hits us on every download: `AM_DownloadTimeout` returns the preference's default 0 and we pass it on. Ours to fix too, by omitting `maxTime` when it is 0, as `Download` does. |
+| U19 | **A failed download deletes an existing target file.** `Downloads.download(url, path)` truncates `path`, and removes it on error. | **fixed**, [GAP.jl#1460](https://github.com/oscar-system/GAP.jl/pull/1460), in 0.17.10. Never hit us: we download to a staging file. |
+| U20 | **`maxTime := 0` is rejected** (`ArgumentError: timeout must be positive`), though utils documents 0 as no timeout. | **fixed**, [GAP.jl#1460](https://github.com/oscar-system/GAP.jl/pull/1460), in 0.17.10. We also stop passing `maxTime := 0`, so older GAP.jl works too. |
 
 ## PackageManager
 
@@ -78,19 +78,19 @@ window for anything that changes behaviour.
 
 | # | What is wrong | Status |
 |---|---|---|
-| U16 | **`PKGMAN_Exec` joins arguments with spaces and runs them through `sh -c`** (`gap/PackageManager.gi:298`). Any path containing a space breaks; any path containing a shell metacharacter injects. This is why ArtifactManager cannot reuse `PKGMAN_ExtractArchive`, which is built on it. `Process` fixes it; `RunProcess` (U4) needs GAP 4.17. Related: [PackageManager#104](https://github.com/gap-packages/PackageManager/issues/104) (stop merging stderr into stdout). | [PackageManager#158](https://github.com/gap-packages/PackageManager/pull/158), open |
-| U17 | **No checksum verification of downloaded package archives at all.** `grep -i 'sha\|checksum\|md5'` over `gap/` and `doc/` returns nothing. The package distro publishes `ArchiveSHA256` for every package, but PackageManager reads `PackageInfo.g` URLs rather than the distro ([PackageManager#84](https://github.com/gap-packages/PackageManager/issues/84)). | [PackageManager#159](https://github.com/gap-packages/PackageManager/issues/159), open |
+| U16 | **`PKGMAN_Exec` joins arguments with spaces and runs them through `sh -c`** (`gap/PackageManager.gi:298`). Any path containing a space breaks; any path containing a shell metacharacter injects. This is why ArtifactManager cannot reuse `PKGMAN_ExtractArchive`, which is built on it. `Process` fixes it; `RunProcess` (U4) needs GAP 4.17. Related: [PackageManager#104](https://github.com/gap-packages/PackageManager/issues/104) (stop merging stderr into stdout). | **merged**, [PackageManager#158](https://github.com/gap-packages/PackageManager/pull/158), in 2.0.0 |
+| U17 | **No checksum verification of downloaded package archives at all.** `grep -i 'sha\|checksum\|md5'` over `gap/` and `doc/` returns nothing. The package distro publishes `ArchiveSHA256` for every package, but PackageManager reads `PackageInfo.g` URLs rather than the distro ([PackageManager#84](https://github.com/gap-packages/PackageManager/issues/84)). | [PackageManager#159](https://github.com/gap-packages/PackageManager/issues/159), open; the maintainer agreed to check when `HexSHA256File` is available and fall back to `sha256sum` |
 | U18 | **Weak archive safety.** `PKGMAN_TarTopDirectory` requires exactly one top-level directory but does not reject absolute paths or `..` members. | **not a hole**: bsdtar 3.5 and GNU tar 1.35 both refuse `..`, absolute and through-symlink members and exit non-zero, so the install fails anyway. A check would only improve the error message. Not worth a PR. |
 
 ## Status at a glance
 
 Landed: U1, U2, U4 (GAP 4.17); U10, U11, U12 (utils 0.99); U15
-(curlInterface 2.5.0). Not yet acted on here: U4 (`AM_Exec`), U12 (resume),
-U15 (`AM_BackendRank`).
+(curlInterface 2.5.0); U16 (PackageManager 2.0.0); U19, U20 (GAP.jl 0.17.10).
+Not used here yet: U12 (resume).
 
-Filed, open: U3 (gap#4657, someone else's), U16 and U17 (PackageManager#158,
-#159), U19 and U20 (GAP.jl#1454, #1455). Our own JSON parser stays until
-json#44 lets the json package report errors without raising.
+Filed, open: U3 (gap#4657, someone else's), U17 (PackageManager#159,
+accepted). Our own JSON parser stays until json#44 lets the json package
+report errors without raising.
 
 Not filed: U5 to U8 (tasks 8 and 10), U9 (task 9, drafted), U13 and U14
 (tasks 11 and 12).
