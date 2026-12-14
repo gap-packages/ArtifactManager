@@ -20,6 +20,8 @@
 #!   used/<pkg>/<name>-<hash16>.g        # when this artifact was last used
 #!   pins.g
 #!   overrides.g
+#!   roots.d/                            # manifests seen in use, for GC
+#!   logs/orphans.g                      # since when an artifact is unreferenced
 #!   tmp/                                # downloads in progress
 #! @EndLog
 #!
@@ -99,6 +101,59 @@ DeclareGlobalFunction( "ArtifactStoreDiagnostics" );
 #! @Arguments
 #! @Returns an integer
 DeclareGlobalFunction( "CleanArtifactTemp" );
+
+
+#! @Chapter The artifact store
+#!
+#! @Section Garbage collection
+#!
+#! An artifact stays in the store after the package that declared it is
+#! updated or removed.  <Ref Func="CollectArtifacts"/> removes such
+#! artifacts.  An artifact is kept while any of these refers to it:
+#!
+#! <List>
+#! <Item>an <F>artifacts.json</F> of any installed version of any package,
+#!   whether loaded or not;</Item>
+#! <Item>the <F>artifacts.json</F> of a package used from elsewhere, for
+#!   instance with <C>--packagedirs</C>, for as long as that file exists;
+#!   &ArtifactManager; records it whenever such an artifact is used;</Item>
+#! <Item>a pin (<Ref Func="PinArtifact"/>) or an override
+#!   (<Ref Func="OverrideArtifact"/>).</Item>
+#! </List>
+#!
+#! Anything else is removed only after it has been unreferenced for
+#! <C>CollectDelay</C> days, 7 by default.  The time an artifact was first
+#! found unreferenced is recorded in <F>logs/orphans.g</F> in the store by
+#! every run, including dry runs, so a package that is reinstalled within
+#! that time gets its data back without a download.
+
+#! @Description
+#!   Removes artifacts that nothing refers to any more, as described above.
+#!   The optional record <A>options</A> may contain:
+#!
+#!   <List>
+#!   <Mark><C>dryRun</C></Mark>
+#!   <Item><K>true</K> by default: report what would be removed, and remove
+#!     nothing.  Pass <K>false</K> to remove.</Item>
+#!   <Mark><C>delay</C></Mark>
+#!   <Item>the number of days an artifact must have been unreferenced;
+#!     defaults to the user preference <C>CollectDelay</C>.</Item>
+#!   <Mark><C>unusedFor</C></Mark>
+#!   <Item>a number of days.  Also removes referenced artifacts not used
+#!     for that long, unless pinned; they are downloaded again when next
+#!     needed.</Item>
+#!   </List>
+#!
+#!   The result is a record with components <C>dryRun</C>, <C>removed</C>
+#!   (removed, or to be removed in a dry run), <C>waiting</C> (unreferenced,
+#!   but within the delay) and <C>failed</C>.  Each entry is a record with
+#!   components <C>package</C>, <C>name</C>, <C>sha256</C>, <C>path</C> and
+#!   <C>reason</C>; a waiting one also has <C>daysLeft</C>.
+#!   Only the main store and the stores in <C>ArtifactStoreOverrides</C>
+#!   are collected, never a read-only one.
+#! @Arguments [options]
+#! @Returns a record
+DeclareGlobalFunction( "CollectArtifacts" );
 
 
 #############################################################################

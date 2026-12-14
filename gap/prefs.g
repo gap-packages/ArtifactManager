@@ -76,9 +76,7 @@ DeclareUserPreference( rec(
   name := "CollectDelay",
   description := [
     "The number of days for which an artifact that is no longer referenced by \
-any installed package is kept before it is removed.  This is not used yet; \
-garbage collection is planned for a later version, and the last-use times it \
-needs are already being recorded." ],
+any installed package is kept before CollectArtifacts removes it." ],
   default := 7,
   check := val -> IsInt( val ) and val >= 0,
   package := "ArtifactManager" ) );

@@ -487,6 +487,7 @@ function( decl, explicit )
   res := AM_Installed( decl );
   if res <> fail then
     AM_TouchUsed( res.store, res.key );
+    AM_RecordRoot( res.store, decl );
     return rec( success := true, path := res.path );
   fi;
 
@@ -594,6 +595,7 @@ function( decl, explicit )
   fi;
 
   AM_TouchUsed( store, done.key );
+  AM_RecordRoot( store, decl );
 
   if UserPreference( "ArtifactManager", "MakeReadOnly" ) = true then
     AM_SetTreeReadOnly( target );
@@ -690,6 +692,7 @@ function( pkg, name )
   installed := AM_Installed( decl );
   if installed <> fail then
     AM_TouchUsed( installed.store, installed.key );
+    AM_RecordRoot( installed.store, decl );
     return StringFile( Concatenation( installed.path, "/", decl.name ) );
   fi;
 

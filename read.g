@@ -18,3 +18,4 @@ ReadPackage( "ArtifactManager", "gap/declare.gi");
 ReadPackage( "ArtifactManager", "gap/fetch.gi");
 ReadPackage( "ArtifactManager", "gap/user.gi");
 ReadPackage( "ArtifactManager", "gap/publish.gi");
+ReadPackage( "ArtifactManager", "gap/gc.gi");

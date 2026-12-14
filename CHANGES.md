@@ -18,7 +18,9 @@ This file describes changes in the ArtifactManager package.
 - Report why an artifact cannot be used instead of claiming it was never
   declared
 - Use the same store inside Oscar as outside it
-- Require GAP >= 4.16 and the utils package; IO is recommended
+- Add `CollectArtifacts`, which removes artifacts no package refers to any
+  more, after `CollectDelay` days; a dry run by default
+- Require GAP >= 4.17 and utils >= 0.99; IO is recommended
 
 ## 0.1 (2026-08-05)
 
